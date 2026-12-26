@@ -1,101 +1,102 @@
 # TEN Day 2 – OWASP Top-10 Audit Checks
 
 ## Objective
-Inspect sample insecure templates for common web security weaknesses, including SQL injection, cross-site scripting (XSS), and insecure direct object references (IDOR). This starter project demonstrates safer coding patterns and clear validation messages.
 
-> Important: This project is a learning/demo implementation. It does not claim that TEN's supplied sample templates have been audited. Compare those templates with the checklist below and document the actual evidence you find.
+Inspect sample insecure templates for common web security weaknesses, including SQL Injection, Cross-Site Scripting (XSS), and Insecure Direct Object References (IDOR).
+
+This project demonstrates safer coding practices, input validation, and access-control checks using Python and Flask.
+
+> **Important:** This is a learning/demo implementation. It does not claim that TEN's supplied sample templates have been audited. Actual findings must be recorded after inspecting the supplied templates.
+
+## Technologies Used
+
+- Python 3
+- Flask
+- SQLite
+- HTML
+- CSS
+- JavaScript
+- Git and GitHub
 
 ## Requirements
+
 - Python 3.10 or newer
 - pip
-- VS Code or another editor
+- VS Code or another code editor
 
-## Setup
+## Installation and Setup
 
 ### Windows
+
 ```powershell
 py -m venv .venv
-.venv\\Scripts\\activate
+.venv\Scripts\activate
 pip install -r requirements.txt
 py init_db.py
 py app.py
 ```
 
-### Linux / macOS
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python3 init_db.py
-python3 app.py
+Open your browser:
+
+```text
+http://127.0.0.1:5000
 ```
 
-Open http://127.0.0.1:5000 in your browser.
-
-## Try the validation
-- Submit an empty username: the page should show `Username cannot be empty.`
-- Submit `ganesh`: the sample user should be returned.
-- Submit a username that does not exist: the page should show `User not found.`
-- Submit more than 50 characters: the API should reject it.
-
-You can also test the API:
-```bash
-curl "http://127.0.0.1:5000/user?username=ganesh"
-curl "http://127.0.0.1:5000/user?username="
-```
-
-## Security review notes
+## Security Checks
 
 ### 1. SQL Injection
-**Risk:** Building SQL statements by concatenating untrusted input can let input alter the query.
 
-**Safer pattern used:** SQLite parameterized query (`WHERE username = ?`) with the value supplied separately.
+**Risk:** Attackers may manipulate database queries when applications directly combine user input with SQL statements.
 
-**Audit evidence to record:** Identify the exact unsafe query in the supplied sample template, if present. Do not claim a finding without inspecting it.
+**Prevention:** This project uses parameterized SQL queries instead of directly inserting user input into SQL statements.
+
+**Result:** Helps prevent SQL injection through the username input.
 
 ### 2. Cross-Site Scripting (XSS)
-**Risk:** Rendering untrusted input as HTML or script can cause browser-side script execution.
 
-**Safer patterns used:** The browser demo displays returned text using `textContent`, not `innerHTML`. If rendering user content in a server-side template, use the template engine's escaping and avoid marking untrusted content as safe.
+**Risk:** Attackers may inject malicious JavaScript into web pages through untrusted user input.
 
-**Audit evidence to record:** Find where untrusted input is inserted into HTML, then determine whether context-appropriate output encoding is applied.
+**Prevention:** The frontend uses JavaScript `textContent` instead of `innerHTML` to display returned text.
+
+**Result:** Prevents the displayed text from being interpreted as HTML.
 
 ### 3. Insecure Direct Object Reference (IDOR)
-**Risk:** A user may change an object ID and access another user's record if the server checks only that the record exists.
 
-**Safer pattern demonstrated:** `/profile/<user_id>` compares the requested ID with a demo authenticated ID and returns 403 on mismatch.
+**Risk:** A user may change an object ID in a URL and access another user's information without authorization.
 
-**Important limitation:** `X-Demo-User-ID` is only a local teaching demonstration, not real authentication. In production, derive the identity from a verified session/token and enforce authorization on every object request.
+**Prevention:** The demo checks whether the requested profile ID matches the demo user ID.
 
-## Input validation and error messages
-The API checks for:
-- Empty usernames (400)
-- Usernames longer than 50 characters (400)
-- Unknown usernames (404)
-- Missing demo identity (401)
-- Unauthorized profile access (403)
+**Test Results:**
 
-## IDOR demo
-After starting the app, try:
-```bash
-curl -H "X-Demo-User-ID: 1" http://127.0.0.1:5000/profile/1
-curl -H "X-Demo-User-ID: 1" http://127.0.0.1:5000/profile/2
+- User 1 accessing profile 1: Authorized.
+- User 1 accessing profile 2: Unauthorized (403 Forbidden).
+
+**Important:** The `X-Demo-User-ID` header is only a teaching demonstration. It is not real authentication and must not be used in production.
+
+## Input Validation
+
+The application checks:
+
+| Test Case | Expected Result |
+|---|---|
+| Empty username | 400 Bad Request |
+| Username longer than 50 characters | 400 Bad Request |
+| Existing username | 200 OK |
+| Unknown username | 404 Not Found |
+| Missing demo identity | 401 Unauthorized |
+| Accessing another user's profile | 403 Forbidden |
+
+## IDOR Testing
+
+Authorized request:
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/profile/1" -Headers @{"X-Demo-User-ID"="1"}
 ```
-The first request should succeed; the second should return 403. This header is deliberately a demo shortcut and must not be used as an authentication mechanism in a real deployment.
 
-## Files
-- `app.py` – Flask routes, input validation, parameterized query, demo authorization check.
-- `init_db.py` – creates a local SQLite database with sample users.
-- `templates/index.html` – simple browser form with safe text display.
-- `requirements.txt` – Python dependency list.
-- `screenshots/` – place your own screenshots of successful local tests here.
+Expected result: User 1's profile is displayed.
 
-## Before submitting to TEN
-1. Inspect the actual insecure templates supplied for the task.
-2. Record each real finding with file name, relevant line/function, impact, and recommended fix.
-3. Run the app and test the validation cases.
-4. Capture your own screenshots and place them in `screenshots/`.
-5. Update this README with your actual observations. Do not submit sample/demo observations as if they came from TEN's templates.
+Unauthorized request:
 
-## Scope and safety
-Use only the provided training files or systems you are authorized to test. This demo is intended for local learning.
+```powershell
+Invoke-RestMethod -Uri "http://127
